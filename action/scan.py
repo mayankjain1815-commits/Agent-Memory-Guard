@@ -155,7 +155,8 @@ class MemorySecurityScanner:
         """Collect files matching include/exclude patterns."""
         files = []
         for pattern in self.include_patterns:
-            for f in root.rglob(pattern.lstrip("**/") if pattern.startswith("**/") else pattern):
+            clean = pattern.removeprefix("**/") if pattern.startswith("**/") else pattern
+            for f in root.rglob(clean):
                 if f.is_file() and not self._is_excluded(f, root):
                     files.append(f)
         return sorted(set(files))
