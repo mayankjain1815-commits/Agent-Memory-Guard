@@ -162,7 +162,7 @@ class MemorySecurityScanner:
         ]
 
     def scan_directory(self, path: Path) -> ScanResult:
-        """Scan a directory for memory security issues."""
+        """Scan a directory or a single file for memory security issues."""
         result = ScanResult()
         files_with_issues: set[str] = set()
 
@@ -191,6 +191,19 @@ class MemorySecurityScanner:
 
     def _collect_files(self, root: Path) -> list[Path]:
         """Collect files matching include/exclude patterns."""
+        if root.is_file():
+            # Path.rglob() yields nothing for a file root, so handle an
+            # explicitly provided file path directly.
+            clean_patterns = [
+                pattern.removeprefix("**/") if pattern.startswith("**/") else pattern
+                for pattern in self.include_patterns
+            ]
+            if any(fnmatch(root.name, p) for p in clean_patterns) and not self._is_excluded(
+                root, root.parent
+            ):
+                return [root]
+            return []
+
         files = []
         for pattern in self.include_patterns:
             clean = pattern.removeprefix("**/") if pattern.startswith("**/") else pattern
